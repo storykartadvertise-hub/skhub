@@ -59,7 +59,7 @@ Alternatively, open the folder in VS Code and use a trusted local development se
 
 ## Monthly Report & Invoice Generator
 
-Open `reports.html` directly in desktop Chrome or Edge, or follow **Monthly Report & Invoice** from the SK Hub navigation. The module has no server, CDN, login or API requirements. It processes sensitive documents on its own page without loading the main page's third-party scripts.
+Open `reports.html` directly in desktop Chrome or Edge, or follow **Monthly Report & Invoice** from the SK Hub navigation. Manual uploads work without a server, CDN or login. Automatic invoice retrieval requires the private connector described below. It processes sensitive documents on its own page without loading the main page's third-party scripts.
 
 1. Choose **Upload PDF** for an approved report, or **Build report** to enter a monthly total or ad sets. Use **CSV template** for the required columns. Import plain INR decimal amounts, whole conversation counts and no totals row. Use one month and one reporting level. Enter unique reach separately.
 2. Optionally include a PNG or JPEG snapshot, findings, deliverables and next-month budget. Review the editable tax rate. The proposed advance never changes the invoice.
@@ -68,8 +68,21 @@ Open `reports.html` directly in desktop Chrome or Edge, or follow **Monthly Repo
 
 The output is a new PDF containing copies of the pages, not a signed original. Keep source files for record keeping. Signatures, embedded files, forms, bookmarks and internal navigation may not transfer. Some signed, encrypted or malformed files are rejected. The built-in fonts render Latin text directly. Other scripts depend on local system fonts and are rendered as images where needed.
 
-No automatic sync or email. **Save a copy on this device** is optional. Finished PDFs in Saved PDFs are accessible to people using the same browser profile. Clearing site data can remove them. Storage on local file URLs depends on browser settings.
+No automatic sync or email. **Save a copy in this browser** is optional. Finished PDFs in Saved PDFs are accessible to people using the same browser profile. Clearing site data can remove them. Storage on local file URLs depends on browser settings.
 
 ### Development
 
 The prebundled PDF code uses pdf-lib 1.17.1 with license notices in `vendor/LICENSES.txt`. The module uses classic scripts to support offline opening. The new files are `reports.html`, `reports.css`, `reports.js`, `report-pdf.js`, `vendor/` and both report tests. The entry link is in `index.html`. Run `npm run test:unit` with Node 24. For the browser suite, install dependencies with `npm ci`, run `npx playwright install chromium`, then `npm run test:browser`.
+
+## Connect Zoho Invoice
+
+The public page still works with manual uploads. Automatic invoice selection uses a small private service on the same computer. Zoho Invoice requires server-to-server API requests. The report stays in the browser and the service only reads Zoho contacts and invoices.
+
+1. Download the main branch ZIP, extract it and install Node.js 22 or later from https://nodejs.org/ if needed. On Windows double-click `Start-SK-Hub.cmd`. On macOS or Linux run `node connector/server.js` from the extracted folder. No package install is required.
+2. Open http://127.0.0.1:47831/ on the same computer. In the Zoho API Console for your account region, register a **Server-based Application** once. Set the homepage to `https://storykartadvertise-hub.github.io/skhub/` and the authorized redirect URI to `http://127.0.0.1:47831/oauth/callback`. Use the exact URL, including the port.
+3. Enter your organization ID, region, client ID and secret only in the local setup window. Authorize Zoho on its own site. The connector requests ZohoInvoice.contacts.READ and ZohoInvoice.invoices.READ. Never commit secrets or paste them in a chat.
+4. Click **Open connected SK Hub**. To use an existing live SK Hub report instead, choose **Get a code** in the connector and enter it under **Connect Zoho** on the live page. The one-time pairing code expires after two minutes. The live page may need local network permission. If unavailable, use the local page.
+5. Choose the Zoho client and reporting month. Matching uses the customer ID and invoice issue date. For invoices issued later choose **Following month** or a custom month. Drafts, voids and unknown statuses are excluded. A single matching invoice attaches automatically. Choose a number when several match. Check the displayed invoice number and preview the report before exporting.
+6. Use **Disconnect Zoho** or stop the connector when finished. OAuth tokens and app credentials are held only in memory for up to eight hours. Enter the settings again when starting a new session. Disconnect ends this connector session. To revoke the app grant, use Zoho Accounts. Local and hosted report histories are separate.
+
+The service listens only on 127.0.0.1 and is for a single trusted computer. Keep the terminal open while using it. Do not expose it on the internet. The local address serves only the report assets. The online integration never receives your OAuth secret or Zoho tokens. Session access on the public site is confined to the paired tab. No invoices are created, edited or sent.

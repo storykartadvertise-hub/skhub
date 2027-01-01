@@ -116,3 +116,25 @@ nav span{display:none}.fields{grid-template-columns:1fr}.campaign{grid-template-
   .heading p{max-width:34ch}
   .campaign label{overflow-wrap:anywhere}
 }
+
+/* Invoice source and private connector */
+select{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;margin-top:7px;background:#0c1323;border:1px solid #34405a;border-radius:8px;padding:9px;color:white;font:inherit;text-overflow:ellipsis}
+#zohoSetup,#zohoMatch{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+#zohoSetup .line,.zohoHead{flex-wrap:wrap}
+#zohoSetup .line{margin-top:12px}
+.pairing,#zohoMatch .line{align-items:end}
+.pairing label,#zohoMatch label{min-width:0;flex:1}
+#zohoMatch label{display:block;margin-top:10px}
+#zohoMatch button{margin-top:12px}
+#matchStatus.good{color:#73e4c4;font-weight:600}
+.setup{max-width:560px;margin:5vh auto}
+.setup h1{font-size:27px}
+.setup label,.setup form,.setup button,.launch,.paircode{display:block;margin-top:18px}
+.launch{padding:12px 18px;border-radius:8px;text-align:center}
+.setup code,.paircode{overflow-wrap:anywhere;user-select:all;color:var(--accent)}
+.setup code{font-size:13px}
+@media(max-width:520px){select{font-size:16px}.zohoHead h2{font-size:16px}.zohoHead button{font-size:12px;padding:6px 9px}}
+
+#pairCode{font-family:monospace;letter-spacing:.03em}
+#zohoSetup .line a{overflow-wrap:anywhere}
+.setup p,.setup code{overflow-wrap:anywhere}
