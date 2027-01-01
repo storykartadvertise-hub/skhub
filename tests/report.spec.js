@@ -50,7 +50,7 @@ test('build with a quoted CSV, zero conversions and optional advance',async({pag
   await page.locator('#budget').fill('35000');
   await expect(page.locator('#advance')).toContainText('41,300.00');
   await fixture(page,'#invoice',[500]);
-  expect(await exportWidths(page,'#download')).toEqual([595,595,500]);
+  expect(await exportWidths(page,'#download')).toEqual([595,595,595,500]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -119,7 +119,7 @@ test('manual report validation, snapshot, invalid CSV and mode switch',async({pa
   await expect(page.locator('#snapshotDrop')).toHaveClass(/ready/);
   const widths=await exportWidths(page,'#download');
   expect(widths.at(-1)).toBe(542);
-  expect(widths.slice(0,-1)).toEqual([595]);
+  expect(widths.slice(0,-1)).toEqual([595,595,595]);
   await page.locator('#existing').click();
   await fixture(page,'#report',[301]);
   expect(await exportWidths(page,'#download')).toEqual([301,542]);
@@ -129,7 +129,7 @@ test('Zoho auto-fetch, change month, manual choice, no match and manual fallback
   const root=path.resolve(__dirname,'..');
   await page.route('https://storykartadvertise-hub.github.io/skhub/**',route=>{
     const name=route.request().url().split('/skhub/')[1];
-    if(!['reports.html','reports.css','reports.js','zoho-ui.js','report-pdf.js','vendor/pdf-lib.js'].includes(name)) return route.abort();
+    if(!['reports.html','reports.css','reports.js','zoho-ui.js','report-master.js','storykart-report.js','report-pdf.js','vendor/pdf-lib.js'].includes(name)) return route.abort();
     return route.fulfill({path:path.join(root,name)});
   });
   const invoice=await page.evaluate(async()=>{

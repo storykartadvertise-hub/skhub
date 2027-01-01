@@ -7,6 +7,8 @@
 <title>Monthly Report &amp; Invoice Generator · SK Hub</title>
 <link rel="stylesheet" href="reports.css">
 <script defer src="vendor/pdf-lib.js"></script>
+<script defer src="report-master.js"></script>
+<script defer src="storykart-report.js"></script>
 <script defer src="report-pdf.js"></script>
 <script defer src="zoho-ui.js"></script>
 <script defer src="reports.js"></script>
@@ -45,8 +47,9 @@
 </div>
 <div id="reportDrop"></div>
 <div id="builder" hidden>
+<p class="hint">StoryKart · 3 A4 pages before the invoice. Long notes and extra ad sets continue on additional pages.</p>
 <div class="line"><h3>Meta Ads</h3><label class="filetext">Import CSV<input type="file" accept=".csv,text/csv" id="csv"></label></div>
-<p class="hint">Use one row for the month or one per ad set. <button type="button" id="csvTemplate" class="link">CSV template</button></p>
+<p class="hint">Use one row for the month or one per ad set. Row reach and impressions are optional. <button type="button" id="csvTemplate" class="link">CSV template</button></p>
 <p class="hint error" id="importError" role="alert" hidden></p>
 <div id="campaigns"></div>
 <button type="button" id="add" class="link">+ Add ad set</button>
@@ -59,11 +62,25 @@
 <details><summary>Ads Manager snapshot</summary>
 <div id="snapshotDrop"></div></details>
 <details id="planning"><summary>Deliverables &amp; next month</summary>
+<label>Monthly package<textarea id="package" rows="2" placeholder="Planned deliverables"></textarea></label>
 <label>Work delivered<textarea id="work" rows="3" placeholder="Compare the package with what you delivered."></textarea></label>
-<label>Action plan<textarea id="plan" rows="3" placeholder="Priorities for next month"></textarea></label>
+<label>Channel data<textarea id="channels" rows="2" placeholder="Organic and Google Business Profile results"></textarea></label>
+<label>Action plan<textarea id="plan" rows="3" placeholder="One per line, e.g. Sales tracking: Tag qualified enquiries."></textarea></label>
 <div class="fields"><label>Proposed ad spend (₹)<input id="budget" type="number" min="0" max="999999999" step=".01" placeholder="Before tax"></label>
 <label>Tax (%)<input id="tax" type="number" min="0" max="100" step=".01" value="18"></label></div>
 <p id="advance" class="hint"></p>
+</details>
+<details id="billing"><summary>Current month billing</summary>
+<p class="hint">Enter the prepaid ad budget before tax, its tax rate, prior balance and fee together. Enter 0 where applicable. Check against the invoice before export. These figures never change Zoho.</p>
+<div class="fields">
+<label>Prepaid ad budget (₹)<input id="base" type="number" min="0" max="999999999" step=".01"></label>
+<label>Ad tax (%)<input id="rate" type="number" min="0" max="100" step=".01" placeholder="Current month"></label>
+<label>Previous balance (₹)<input id="previous" type="number" min="-999999999" max="999999999" step=".01"></label>
+<label>Agency fee (₹)<input id="fee" type="number" min="0" max="999999999" step=".01"></label>
+</div>
+<label>Advance payment date (optional)<input id="paid" type="date"></label>
+<label>Billing note<textarea id="billNote" rows="2" placeholder="Optional explanation or approval details"></textarea></label>
+<p class="hint" id="due" aria-live="polite"></p>
 </details>
 </div>
 </section>

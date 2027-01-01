@@ -133,9 +133,12 @@
     row.innerHTML='<label>Ad set<input maxlength="80" placeholder="All campaigns"></label>'+
       '<label>Spend (₹)<input type="number" min="0" max="999999999" step=".01" required></label>'+
       '<label>Conversations<input type="number" min="0" max="999999999" required></label>'+
+      '<label>Reach<input type="number" min="0" max="99999999999" placeholder="Optional"></label>'+
+      '<label>Impressions<input type="number" min="0" max="99999999999" placeholder="Optional"></label>'+
       '<button type="button" aria-label="Remove ad set">×</button>';
-    const [name,spend,results]=row.querySelectorAll('input');
+    const [name,spend,results,reach,impressions]=row.querySelectorAll('input');
     name.value=data.name??''; spend.value=data.spend??''; results.value=data.results??'';
+    reach.value=data.reach??''; impressions.value=data.impressions??'';
     row.querySelector('button').onclick=()=>{row.remove(); invalidate();};
     $('campaigns').append(row);
     if(!deferRefresh) invalidate();
@@ -144,24 +147,32 @@
   function rows() {
     const all=[...$('campaigns').children];
     return all.map((row,i)=>{
-      const [name,spend,results]=row.querySelectorAll('input');
+      const [name,spend,results,reach,impressions]=row.querySelectorAll('input');
       row.querySelector('button').hidden=all.length===1;
       name.placeholder=all.length===1?'All campaigns':'Ad set '+(i+1);
-      return {name:name.value.trim()||name.placeholder,spend:spend.valueAsNumber,results:results.valueAsNumber};
+      return {name:name.value.trim()||name.placeholder,spend:spend.valueAsNumber,results:results.valueAsNumber,
+        reach:reach.value===''?null:reach.valueAsNumber,impressions:impressions.value===''?null:impressions.valueAsNumber};
     });
   }
+  const billingFields=['base','rate','previous','fee'];
+  const billingValues=()=>Object.fromEntries(billingFields.map(k=>[k,$(k).valueAsNumber]));
   function stats() {
     const entries=rows();
     const valid=entries.length && entries.every(({spend,results})=>Number.isFinite(spend) && spend>=0 && Number.isInteger(results) && results>=0) && !$('campaigns').querySelector(':invalid');
     const t=Reports.total(entries);
     $('stats').replaceChildren();
-    for (const [label,value] of [['Total spend',valid?Reports.money(t.spend):'—'],['Conversations',t.results],['Cost per result',t.cost]]) {
+    for (const [label,value] of [['Total spend',valid?Reports.money(t.spend):'—'],['Conversations',t.results],['Cost per conversation',t.cost]]) {
       const cell=document.createElement('div'), b=document.createElement('b');
       b.textContent=valid?value:'—';
       cell.append(label,b); $('stats').append(cell);
     }
+    const billing=billingFields.some(k=>$(k).value!=='') || !!$('paid').value;
+    for(const key of billingFields) $(key).required=billing;
+    const show=valid && billing && billingFields.every(k=>$(k).validity.valid);
+    const due=show?Reports.billing(t.spend,billingValues()).due:0;
+    $('due').textContent=show?(due<0?'Credit':'Net payable')+' · '+Reports.money(Math.abs(due)):'';
     $('tax').required=!!$('budget').value;
-    const ready=$('budget').value && $('budget').validity.valid && $('tax').value && $('tax').validity.valid;
+    const ready=+$('budget').value>0 && $('budget').validity.valid && $('tax').value && $('tax').validity.valid;
     $('advance').textContent=ready?'Proposed advance · '+Reports.money(Reports.proposal(+$('budget').value,+$('tax').value).advance):'';
   }
   function saveLink(url,name) {
@@ -174,7 +185,7 @@
     saveLink(url,name);
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
-  $('csvTemplate').onclick=()=>saveBlob(new Blob(['Ad set name,Amount spent (INR),Messaging conversations started\r\n'],{type:'text/csv'}),'Ad-sets.csv');
+  $('csvTemplate').onclick=()=>saveBlob(new Blob(['Ad set name,Amount spent (INR),Messaging conversations started,Reach,Impressions\r\n'],{type:'text/csv'}),'Ad-sets.csv');
   function parseCSV(source) {
     const data=[];
     let quoted=false, field='', row=[];
@@ -197,7 +208,13 @@
       if(fields.length!==headers.length || !name || name.length>80 || !/^\d{1,9}(\.\d{1,2})?$/.test(amount) || +amount>999999999 || !/^\d{1,9}$/.test(n)) {
         throw Error('Check row '+(i+2)+'. Use a name, plain INR amount and whole conversation count.');
       }
-      return {name,spend:+amount,results:+n};
+      const optional=label=>{
+        const value=fields[headers.indexOf(label)];
+        if(!value) return null;
+        if(!/^\d{1,11}$/.test(value)) throw Error('Check '+label+' in row '+(i+2)+'.');
+        return +value;
+      };
+      return {name,spend:+amount,results:+n,reach:optional('reach'),impressions:optional('impressions')};
     });
   }
   $('csv').onchange=async e=>{
@@ -243,8 +260,11 @@
     const optional=id=>$(id).value===''?null:+$(id).value;
     const data={rows:rows(),client:$('client').value.trim(),month:prettyMonth(0),next:prettyMonth(1),
       reach:optional('reach'),impressions:optional('impressions'),budget:optional('budget'),tax:optional('tax'),
+      period:$('month').value,package:$('package').value.trim(),channels:$('channels').value.trim(),
+      billing:$('base').value!==''?billingValues():null,paid:$('paid').value,billNote:$('billNote').value.trim(),
       findings:$('findings').value.trim(),work:$('work').value.trim(),plan:$('plan').value.trim(),image:files.snapshot};
     if(data.impressions!==null && data.reach>data.impressions) throw Error('Monthly reach cannot exceed impressions.');
+    if(data.rows.some(r=>r.impressions!==null && r.reach>r.impressions)) throw Error('Ad set reach cannot exceed impressions.');
     return data;
   }
   function download() {
