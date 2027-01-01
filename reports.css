@@ -138,3 +138,11 @@ select{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;margi
 #pairCode{font-family:monospace;letter-spacing:.03em}
 #zohoSetup .line a{overflow-wrap:anywhere}
 .setup p,.setup code{overflow-wrap:anywhere}
+
+.campaign{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;row-gap:10px;margin:18px 0 24px}
+.campaign label:first-child{grid-column:1/3}
+.campaign button{grid-column:3;grid-row:1}
+.campaign label{overflow-wrap:anywhere}
+#billing .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#billing>label{margin-top:12px}
+@media(max-width:520px){#billing .fields{grid-template-columns:1fr}}

@@ -7,7 +7,7 @@ const {Problem,check,authorize,zoho}=require('./zoho');
 const publicOrigin='https://storykartadvertise-hub.github.io';
 const host='127.0.0.1';
 const nonce=()=>randomBytes(32).toString('hex');
-const assets=['reports.html','reports.css','reports.js','zoho-ui.js','report-pdf.js','vendor/pdf-lib.js'];
+const assets=['reports.html','reports.css','reports.js','zoho-ui.js','report-master.js','storykart-report.js','report-pdf.js','vendor/pdf-lib.js'];
 const ttl=8*3600*1000;
 async function body(req) {
   let result='';
