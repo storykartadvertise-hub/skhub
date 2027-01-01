@@ -1,0 +1,16 @@
+<h1>Connect Zoho Invoice</h1>
+<p>Read-only access to customers and invoices for this SK Hub session. This setup runs on your computer.</p>
+<details open>
+<summary>Register a server-based application once</summary>
+<p>Open the Zoho API Console for <a class="link" target="_blank" rel="noreferrer" href="https://api-console.zoho.in/">India</a> or <a class="link" target="_blank" rel="noreferrer" href="https://api-console.zoho.com/">US / global</a>. Choose Server-based Applications. Use your own region if different.</p>
+<p class="hint">Homepage URL</p><code>https://storykartadvertise-hub.github.io/skhub/</code>
+<p class="hint">Authorized redirect URI</p><code>http://127.0.0.1:47831/oauth/callback</code>
+</details>
+<form method="post" action="/connect" autocomplete="off">
+<label>Zoho account region<select name="region"><option value="in">India · .in</option><option value="com">United States · .com</option><option value="eu">Europe · .eu</option><option value="com.au">Australia · .com.au</option><option value="jp">Japan · .jp</option><option value="ca">Canada · .ca</option></select></label>
+<label>Zoho Invoice organization ID<input name="org" pattern="[0-9]{1,30}" required inputmode="numeric" placeholder="From Zoho Invoice organization settings"></label>
+<label>OAuth client ID<input name="client_id" required spellcheck="false"></label>
+<label>OAuth client secret<input name="client_secret" type="password" autocomplete="off" required></label>
+<p class="hint">These details stay in the local connector’s memory and are used only with Zoho. Never enter your Zoho password here. Check the address is 127.0.0.1:47831.</p>
+<button class="primary">Continue to Zoho</button>
+</form>

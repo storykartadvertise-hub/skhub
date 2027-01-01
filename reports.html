@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data: blob:; frame-src blob:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' http://127.0.0.1:47831; script-src 'self'; style-src 'self'; img-src data: blob:; frame-src blob:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Monthly Report &amp; Invoice Generator · SK Hub</title>
 <link rel="stylesheet" href="reports.css">
 <script defer src="vendor/pdf-lib.js"></script>
 <script defer src="report-pdf.js"></script>
+<script defer src="zoho-ui.js"></script>
 <script defer src="reports.js"></script>
 </head>
 <body>
@@ -27,10 +28,19 @@
 <form id="editor" autocomplete="off">
 <fieldset id="controls">
 <section>
-<h2><span>01</span> Monthly report</h2>
+<div class="line zohoHead"><h2><span>01</span> Monthly report</h2>
+<button id="zohoConnect" type="button" class="quiet" aria-expanded="false" aria-controls="zohoSetup">Connect Zoho</button></div>
+<div id="zohoSetup" hidden>
+<p class="hint">Start the connector on this computer and sign in locally. Choose “Get a code” for this tab. Enter only the one-time code here, never your Zoho credentials.</p>
+<div class="line"><a class="link" href="https://github.com/storykartadvertise-hub/skhub/archive/refs/heads/main.zip">Download connector ZIP</a><a class="link" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:47831/">Open connector ↗</a></div>
+<p class="hint">Extract the ZIP and run Start-SK-Hub.cmd on Windows with Node.js 22+. <a class="link" href="https://github.com/storykartadvertise-hub/skhub#connect-zoho-invoice" target="_blank" rel="noopener noreferrer">Setup guide</a></p>
+<div class="line pairing"><label>One-time pairing code<input id="pairCode" type="password" spellcheck="false" maxlength="16" autocomplete="one-time-code" placeholder="16 characters"></label><button id="pair" type="button">Pair</button></div>
+</div>
+<p class="hint" id="connectionStatus" role="status"></p>
 <div class="modes"><button type="button" id="existing" aria-pressed="true">Upload PDF</button><button type="button" id="create" aria-pressed="false">Build report</button></div>
 <div class="fields">
-<label>Client <input type="text" id="client" placeholder="Client name" maxlength="80"></label>
+<label id="customerLabel" hidden>Zoho client<select id="customer"></select></label>
+<label id="clientLabel">Client <input type="text" id="client" placeholder="Client name" maxlength="80"></label>
 <label>Reporting month <input type="month" id="month" min="1000-01" max="9999-12" required pattern="[0-9]{4}-(0[1-9]|1[0-2])"></label>
 </div>
 <div id="reportDrop"></div>
@@ -59,6 +69,13 @@
 </section>
 <section>
 <h2><span>02</span> Zoho invoice</h2>
+<div id="zohoMatch" hidden>
+<div class="line"><label>Invoice month<select id="invoicePeriod"><option value="same">Reporting month</option><option value="next">Following month</option><option value="custom">Choose another month</option></select></label><button type="button" id="retryInvoice" class="link">Refresh</button></div>
+<label id="customLabel" hidden>Issue month<input id="customMonth" type="month" disabled></label>
+<p class="hint" id="matchStatus" role="status"></p>
+<label id="choiceLabel" hidden>Matching invoices<select id="invoiceChoice"></select></label>
+<button type="button" id="useUpload" class="link">Use a PDF upload instead</button>
+</div>
 <div id="invoiceDrop"></div>
 <p class="hint">Use the final, unlocked PDF from Zoho. Check the client and billing month before sharing. All invoice pages stay together at the end. Digital signatures do not transfer.</p>
 </section>
@@ -79,7 +96,7 @@
 <p class="hint" id="status" role="status"></p>
 <button id="archive" class="link" hidden>Save a copy in this browser</button>
 </div>
-<p class="privacy"><svg><use href="#lock"/></svg> Files stay in this browser.</p>
+<p class="privacy"><svg><use href="#lock"/></svg> PDFs are combined in this browser.</p>
 </aside>
 </div>
 </main>

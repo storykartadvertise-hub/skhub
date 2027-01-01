@@ -124,3 +124,112 @@ test('manual report validation, snapshot, invalid CSV and mode switch',async({pa
   await fixture(page,'#report',[301]);
   expect(await exportWidths(page,'#download')).toEqual([301,542]);
 });
+
+test('Zoho auto-fetch, change month, manual choice, no match and manual fallback',async({page})=>{
+  const root=path.resolve(__dirname,'..');
+  await page.route('https://storykartadvertise-hub.github.io/skhub/**',route=>{
+    const name=route.request().url().split('/skhub/')[1];
+    if(!['reports.html','reports.css','reports.js','zoho-ui.js','report-pdf.js','vendor/pdf-lib.js'].includes(name)) return route.abort();
+    return route.fulfill({path:path.join(root,name)});
+  });
+  const invoice=await page.evaluate(async()=>{
+    const pdf=await PDFLib.PDFDocument.create();
+    pdf.addPage([420,700]);pdf.addPage([421,700]);
+    return Array.from(await pdf.save());
+  });
+  const calls=[];
+  await page.route('http://127.0.0.1:47831/api/zoho',async route=>{
+    const headers={'Access-Control-Allow-Origin':'https://storykartadvertise-hub.github.io',
+      'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST',
+      'Access-Control-Allow-Private-Network':'true'};
+    if(route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
+    const req=route.request().postDataJSON(); calls.push(req);
+    const json=data=>route.fulfill({json:data,headers});
+    if(req.action==='pair') return json({key:'test-only'});
+    if(req.action==='clients') return json([{id:'10',name:'Sample Studio'},{id:'22',name:'Second Studio'}]);
+    if(req.action==='invoices') {
+      if(req.customer==='22') return json([]);
+      const row={id:'70',number:'EX-70',date:req.month+'-01',status:'paid',currency:'INR',total:600};
+      return json(req.month==='2026-12'?[row]:[row,{...row,id:'71',number:'EX-71'}]);
+    }
+    if(req.action==='pdf') return route.fulfill({body:Buffer.from(invoice),contentType:'application/pdf',headers});
+    return json({ok:true});
+  });
+  await page.goto('https://storykartadvertise-hub.github.io/skhub/reports.html');
+  await page.locator('#zohoConnect').click();
+  await page.locator('#pairCode').fill('1234567890ABCDEF');
+  await page.locator('#pair').click();
+  await expect(page.locator('#customer')).toBeVisible();
+  await page.locator('#month').fill('2026-12');
+  await fixture(page,'#report',[300,301]);
+  await page.locator('#customer').selectOption('10');
+  await expect(page.locator('#matchStatus')).toContainText('Attached · EX-70');
+  expect(await exportWidths(page,'#download')).toEqual([300,301,420,421]);
+  await page.locator('#invoicePeriod').selectOption('next');
+  await expect(page.locator('#invoiceChoice')).toBeVisible();
+  await expect(page.locator('#iCount')).toHaveText('Waiting');
+  expect(calls.at(-1).month).toBe('2027-01');
+  await page.locator('#invoiceChoice').selectOption('71');
+  await expect(page.locator('#matchStatus')).toContainText('Attached · EX-71');
+  await page.locator('#customer').selectOption('22');
+  await expect(page.locator('#matchStatus')).toContainText('No final invoice');
+  await expect(page.locator('#iCount')).toHaveText('Waiting');
+  await page.locator('#useUpload').click();
+  await fixture(page,'#invoice',[454]);
+  expect(await exportWidths(page,'#download')).toEqual([300,301,454]);
+  await page.locator('#zohoConnect').click();
+  await expect(page.locator('#customer')).toBeHidden();
+  await expect(page.locator('#iCount')).toHaveText('Waiting');
+});
+
+test('local connector signs in and auto-selects the only final invoice',async({page})=>{
+  const {server}=require('../connector/server');
+  const bytes=await page.evaluate(async()=>{
+    const doc=await PDFLib.PDFDocument.create();
+    doc.addPage([532,690]);
+    return Array.from(await doc.save());
+  });
+  const json=data=>Response.json({code:0,...data});
+  const invoice={invoice_id:'600',customer_id:'800',date:'2026-11-25',status:'sent',total:100,invoice_number:'SK-TEST'};
+  const app=server(async(url,options)=>{
+    if(url.includes('/oauth/'))return json({access_token:'test'});
+    if(url.includes('/contacts?'))return json({contacts:[{contact_id:'800',contact_name:'Studio'}]});
+    if(url.includes('/invoices?'))return json({invoices:[invoice]});
+    if(options.headers.Accept==='application/pdf')return new Response(Buffer.from(bytes),{headers:{'Content-Type':'application/pdf'}});
+    return json({invoice});
+  });
+  await new Promise((resolve,reject)=>app.once('error',reject).listen(47831,'127.0.0.1',resolve));
+  try {
+    const base='http://127.0.0.1:47831';
+    await page.goto(base+'/');
+    await expect(page.getByRole('button',{name:'Continue to Zoho'})).toBeVisible();
+    // Submit the real local form. Replace only the external login redirect
+    // with a synthetic callback to keep credentials and traffic on loopback.
+    await page.route(base+'/connect',async route=>{
+      const request=route.request();
+      expect(request.headers().origin).toBe(base);
+      const start=await route.fetch({maxRedirects:0});
+      const auth=new URL(start.headers().location);
+      expect(auth.hostname).toBe('accounts.zoho.in');
+      expect(auth.searchParams.has('client_secret')).toBe(false);
+      const callback=new URL(auth.searchParams.get('redirect_uri'));
+      callback.searchParams.set('state',auth.searchParams.get('state'));
+      callback.searchParams.set('code','fixture');
+      await route.fulfill({response:start,headers:{...start.headers(),location:callback.href}});
+    });
+    await page.locator('[name=org]').fill('100');
+    await page.locator('[name=client_id]').fill('test-id');
+    await page.locator('[name=client_secret]').fill('test-only');
+    await page.getByRole('button',{name:'Continue to Zoho'}).click();
+    await page.getByRole('button',{name:'Get a code for the live SK Hub tab'}).click();
+    await expect(page.locator('.paircode')).toHaveText(/^[A-F0-9]{16}$/);
+    await page.getByRole('link',{name:'Back to connector'}).click();
+    await page.getByRole('link',{name:'Open connected SK Hub'}).click();
+    await expect(page.locator('#customer')).toBeVisible();
+    await page.locator('#month').fill('2026-11');
+    await page.locator('#customer').selectOption('800');
+    await expect(page.locator('#matchStatus')).toContainText('Attached · SK-TEST');
+    await fixture(page,'#report',[310]);
+    expect(await exportWidths(page,'#download')).toEqual([310,532]);
+  } finally {app.close();app.closeAllConnections();}
+});

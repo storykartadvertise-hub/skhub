@@ -124,6 +124,7 @@
     };
     remove.onclick=clear;
     clear();
+    return clear;
   }
 
   function addRow(data={},deferRefresh=false) {
@@ -353,7 +354,13 @@
   };
   initMonth();
   dropZone('report','report PDF');
-  dropZone('invoice','Zoho invoice PDF');
+  const clearInvoice=dropZone('invoice','Zoho invoice PDF');
   dropZone('snapshot','snapshot');
   addRow(); mode(false);
+  setupZoho({
+    invalidate,
+    clearInvoice,
+    loading:on=>on ? pending.add('zoho') : pending.delete('zoho'),
+    attach(entry) { files.invoice=entry; invalidate(); }
+  });
 })();
