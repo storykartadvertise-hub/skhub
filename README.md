@@ -56,3 +56,20 @@ Alternatively, open the folder in VS Code and use a trusted local development se
 3. Open a pull request describing the change, validation performed, and any known limitations.
 4. Review the diff and checks before merging into `main`.
 5. Confirm the published GitHub Pages site after changes are merged.
+
+## Monthly Report & Invoice Generator
+
+Open `reports.html` directly in desktop Chrome or Edge, or follow **Monthly Report & Invoice** from the SK Hub navigation. The module has no server, CDN, login or API requirements. It processes sensitive documents on its own page without loading the main page's third-party scripts.
+
+1. Choose **Upload PDF** for an approved report, or **Build report** to enter a monthly total or ad sets. Use **CSV template** for the required columns. Import plain INR decimal amounts, whole conversation counts and no totals row. Use one month and one reporting level. Enter unique reach separately.
+2. Optionally include a PNG or JPEG snapshot, findings, deliverables and next-month budget. Review the editable tax rate. The proposed advance never changes the invoice.
+3. Export an unlocked static invoice from Zoho and select it in the second field. Confirm the client, month and totals yourself. Uploaded PDFs are not matched to client names automatically. For uploaded reports, client and month affect the filename only.
+4. Click **Preview**, then **Export PDF**. If the browser has no embedded PDF viewer, export directly and inspect the download. Every report page precedes all invoice pages in their original order. Each PDF may be up to 40 MB. Use trusted documents only.
+
+The output is a new PDF containing copies of the pages, not a signed original. Keep source files for record keeping. Signatures, embedded files, forms, bookmarks and internal navigation may not transfer. Some signed, encrypted or malformed files are rejected. The built-in fonts render Latin text directly. Other scripts depend on local system fonts and are rendered as images where needed.
+
+No automatic sync or email. **Save a copy on this device** is optional. Finished PDFs in Saved PDFs are accessible to people using the same browser profile. Clearing site data can remove them. Storage on local file URLs depends on browser settings.
+
+### Development
+
+The prebundled PDF code uses pdf-lib 1.17.1 with license notices in `vendor/LICENSES.txt`. The module uses classic scripts to support offline opening. The new files are `reports.html`, `reports.css`, `reports.js`, `report-pdf.js`, `vendor/` and both report tests. The entry link is in `index.html`. Run `npm run test:unit` with Node 24. For the browser suite, install dependencies with `npm ci`, run `npx playwright install chromium`, then `npm run test:browser`.

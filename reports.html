@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data: blob:; frame-src blob:; object-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Monthly Report &amp; Invoice Generator · SK Hub</title>
+<link rel="stylesheet" href="reports.css">
+<script defer src="vendor/pdf-lib.js"></script>
+<script defer src="report-pdf.js"></script>
+<script defer src="reports.js"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M4 16v4h16v-4m-8-1V3m-5 7 5 5 5-5"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</defs></svg>
+<header><nav><a class="brand" href="index.html"><b>SK</b> SK Hub</a><span class="trail">/</span><span>Client reporting</span>
+<button class="quiet" id="history">Saved PDFs</button></nav></header>
+<main>
+<div class="heading"><div><h1>Monthly Report &amp; Invoice</h1>
+<p>Lead with the results. Finish with the original Zoho invoice.</p></div>
+<button id="reset" class="quiet">Start over</button></div>
+<div class="layout">
+<form id="editor" autocomplete="off">
+<fieldset id="controls">
+<section>
+<h2><span>01</span> Monthly report</h2>
+<div class="modes"><button type="button" id="existing" aria-pressed="true">Upload PDF</button><button type="button" id="create" aria-pressed="false">Build report</button></div>
+<div class="fields">
+<label>Client <input type="text" id="client" placeholder="Client name" maxlength="80"></label>
+<label>Reporting month <input type="month" id="month" min="1000-01" max="9999-12" required pattern="[0-9]{4}-(0[1-9]|1[0-2])"></label>
+</div>
+<div id="reportDrop"></div>
+<div id="builder" hidden>
+<div class="line"><h3>Meta Ads</h3><label class="filetext">Import CSV<input type="file" accept=".csv,text/csv" id="csv"></label></div>
+<p class="hint">Use one row for the month or one per ad set. <button type="button" id="csvTemplate" class="link">CSV template</button></p>
+<p class="hint error" id="importError" role="alert" hidden></p>
+<div id="campaigns"></div>
+<button type="button" id="add" class="link">+ Add ad set</button>
+<div class="metrics" id="stats" aria-live="polite"></div>
+<div class="fields">
+<label>Monthly reach<input type="number" id="reach" min="0" max="99999999999" placeholder="Unique accounts"></label>
+<label>Impressions<input type="number" id="impressions" min="0" max="99999999999" placeholder="Monthly total"></label>
+</div>
+<label>Key findings<textarea id="findings" rows="3" placeholder="What changed and why?"></textarea></label>
+<details><summary>Ads Manager snapshot</summary>
+<div id="snapshotDrop"></div></details>
+<details id="planning"><summary>Deliverables &amp; next month</summary>
+<label>Work delivered<textarea id="work" rows="3" placeholder="Compare the package with what you delivered."></textarea></label>
+<label>Action plan<textarea id="plan" rows="3" placeholder="Priorities for next month"></textarea></label>
+<div class="fields"><label>Proposed ad spend (₹)<input id="budget" type="number" min="0" max="999999999" step=".01" placeholder="Before tax"></label>
+<label>Tax (%)<input id="tax" type="number" min="0" max="100" step=".01" value="18"></label></div>
+<p id="advance" class="hint"></p>
+</details>
+</div>
+</section>
+<section>
+<h2><span>02</span> Zoho invoice</h2>
+<div id="invoiceDrop"></div>
+<p class="hint">Use the final, unlocked PDF from Zoho. Check the client and billing month before sharing. All invoice pages stay together at the end. Digital signatures do not transfer.</p>
+</section>
+</fieldset>
+</form>
+<aside>
+<div class="panel">
+<div class="line"><h2>Export order</h2><small id="count">Single PDF</small></div>
+<div class="art" aria-hidden="true">
+<div class="paper bill"><b>INVOICE</b><i></i><i></i><i></i><i></i><em></em></div>
+<div class="paper monthly"><strong></strong><b>Monthly<br>report</b><div class="chart"><i></i><i></i><i></i><i></i><i></i><i></i></div><em></em></div>
+</div>
+<div class="row"><span>01</span> Monthly report <small id="rCount">Waiting</small></div>
+<div class="row"><span>02</span> Zoho invoice <small id="iCount">Waiting</small></div>
+<div class="name" id="name"></div>
+<div class="actions"><button id="preview"><svg><use href="#eye"/></svg>Preview</button>
+<button id="download" class="primary"><svg><use href="#save"/></svg>Export PDF</button></div>
+<p class="hint" id="status" role="status"></p>
+<button id="archive" class="link" hidden>Save a copy in this browser</button>
+</div>
+<p class="privacy"><svg><use href="#lock"/></svg> Files stay in this browser.</p>
+</aside>
+</div>
+</main>
+<dialog id="viewer" aria-labelledby="dialogTitle"><div class="line"><h2 id="dialogTitle">Review PDF</h2><button id="close" aria-label="Close">×</button></div>
+<div id="library" hidden></div>
+<div id="proof"><p class="hint" id="previewHelp">If the preview is blank, open the exported file in your PDF reader.</p><iframe title="Combined PDF preview"></iframe><div class="line"><p id="review"></p><button class="primary" id="final">Export PDF</button></div></div>
+</dialog>
+</body></html>
